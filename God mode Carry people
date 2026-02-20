@@ -1,0 +1,131 @@
+--سكربت God mode القفص مشنقه قوي جدا Carry people 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- إنشاء واجهة بسيطة
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "UltraFastAutoClickGUI"
+screenGui.Parent = playerGui
+screenGui.ResetOnSpawn = false
+
+-- زر التشغيل/الإيقاف فقط
+local controlButton = Instance.new("TextButton")
+controlButton.Size = UDim2.new(0, 120, 0, 50)
+controlButton.Position = UDim2.new(1, -130, 0.5, -25)
+controlButton.Text = "تشغيل"
+controlButton.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+controlButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+controlButton.TextScaled = true
+controlButton.Parent = screenGui
+
+-- متغيرات التحكم
+local isRunning = false
+local runConnection = nil
+local lastRunTime = 0
+local CLICK_INTERVAL = 0.001 -- أسرع بكثير (0.001 ثانية)
+
+-- وظيفة تشغيل السكربت
+local function runScript()
+    local args = {[1] = "Cage2"} -- تم التغيير من "Guillotine" إلى "Cage2"
+    pcall(function()
+        game:GetService("ReplicatedStorage").Events.ActivateButton:FireServer(unpack(args))
+    end)
+end
+
+-- وظيفة التشغيل فائقة السرعة
+local function startUltraFastClick()
+    if runConnection then
+        runConnection:Disconnect()
+    end
+    
+    runConnection = RunService.Heartbeat:Connect(function()
+        if not isRunning then 
+            if runConnection then
+                runConnection:Disconnect()
+            end
+            return 
+        end
+        
+        -- التشغيل كل 0.001 ثانية (أسرع 100 مرة)
+        local currentTime = tick()
+        if currentTime - lastRunTime >= CLICK_INTERVAL then
+            runScript()
+            lastRunTime = currentTime
+        end
+    end)
+end
+
+-- وظيفة تبديل التشغيل/الإيقاف
+local function toggleAutoClick()
+    isRunning = not isRunning
+    
+    if isRunning then
+        -- بدء التشغيل فائق السرعة
+        controlButton.Text = "إيقاف"
+        controlButton.BackgroundColor3 = Color3.fromRGB(170, 0, 0)
+        
+        startUltraFastClick()
+        
+    else
+        -- إيقاف التشغيل
+        controlButton.Text = "تشغيل"
+        controlButton.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+        
+        if runConnection then
+            runConnection:Disconnect()
+            runConnection = nil
+        end
+    end
+end
+
+-- تحسين الأداء للسرعة القصوى
+local function optimizeForSpeed()
+    -- تقليل استخدام الذاكرة
+    settings().Physics.AllowSleep = false
+    settings().Network.IncomingReplicationLag = 0
+    
+    -- تحسين الأداء العام
+    if not RunService:IsStudio() then
+        pcall(function()
+            game:GetService("ScriptContext").ScriptsDisabled = true
+        end)
+    end
+end
+
+-- تطبيق تحسينات السرعة
+spawn(optimizeForSpeed)
+
+-- الربط بين الزر والوظيفة
+controlButton.MouseButton1Click:Connect(toggleAutoClick)
+
+-- إعادة التشغيل التلقائي بعد الموت
+player.CharacterAdded:Connect(function(character)
+    if isRunning then
+        -- إعادة التشغيل بعد تحميل الشخصية
+        character:WaitForChild("Humanoid")
+        wait(0.1)
+        
+        if isRunning then
+            if runConnection then
+                runConnection:Disconnect()
+            end
+            startUltraFastClick()
+        end
+    end
+end)
+
+-- التأكد من إيقاف التشغيل عند مغادرة اللعبة
+game:GetService("CoreGui").ChildRemoved:Connect(function(child)
+    if child == screenGui then
+        if runConnection then
+            runConnection:Disconnect()
+            runConnection = nil
+        end
+        isRunning = false
+    end
+end)
+
+print("سكربت النقر السريع جداً جاهز! (0.001 ثانية) - Cage2")
